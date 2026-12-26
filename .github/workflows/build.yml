@@ -1,0 +1,30 @@
+name: Build Pushuuu Parkour exe
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install export templates
+        run: |
+          DEST="$HOME/.local/share/godot/export_templates/4.3.stable"
+          mkdir -p "$DEST"
+          FOUND=$(find / -xdev -name windows_release_x86_64.exe 2>/dev/null | head -1 || true)
+          if [ -n "$FOUND" ]; then
+            cp -r "$(dirname "$FOUND")"/. "$DEST"/
+          else
+            curl -sSL -o templates.tpz https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
+            unzip -q -j templates.tpz "templates/*" -d "$DEST"
+          fi
+          ls "$DEST" | head -20
+      - name: Export
+        run: |
+          mkdir -p build
+          godot --headless --path . --import || true
+          godot --headless --path . --export-release "Windows Desktop" build/PushuuuParkour.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PushuuuParkour-exe
+          path: build/PushuuuParkour.exe
